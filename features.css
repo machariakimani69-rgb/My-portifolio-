@@ -165,6 +165,10 @@
 	border-color: var(--primary);
 }
 
+.photo-gallery-item picture {
+	display: block;
+}
+
 .photo-gallery-item img {
 	display: block;
 	width: 100%;

@@ -280,7 +280,9 @@ navigationLinks.forEach((link) => {
 /* ===== Typing effect for hero ===== */
 const typingElement = document.querySelector('#typingEffect');
 const typingWords = ['Software Developer', 'Web Developer', 'Computer Science Student', 'Future Software Engineer'];
-if (typingElement) {
+if (typingElement && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+	typingElement.textContent = typingWords[0];
+} else if (typingElement) {
 	let wordIndex = 0;
 	let charIndex = 0;
 	let isDeleting = false;
@@ -313,14 +315,23 @@ if (typingElement) {
 
 /* ===== Floating hero animation ===== */
 const heroVisual = document.querySelector('.hero-visual');
-if (heroVisual) {
+if (heroVisual && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
 	let floatTime = 0;
+	let floatFrame = 0;
 	const float = () => {
+		if (document.hidden) {
+			floatFrame = 0;
+			return;
+		}
 		floatTime += 0.015;
 		const y = Math.sin(floatTime) * 6;
 		heroVisual.style.transform = `translateY(${y}px)`;
-		requestAnimationFrame(float);
+		floatFrame = requestAnimationFrame(float);
 	};
+	document.addEventListener('visibilitychange', () => {
+		if (!document.hidden && !floatFrame) float();
+		if (document.hidden) heroVisual.style.transform = '';
+	});
 	float();
 }
 

@@ -696,6 +696,10 @@ h1 span {
 	pointer-events: none;
 }
 
+.hero-visual picture {
+	display: contents;
+}
+
 .hero-visual img {
 	position: absolute;
 	inset: 0;
