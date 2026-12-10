@@ -603,7 +603,24 @@ async function callAiApi(messages) {
   } catch (error) {
     clearTimeout(timeout);
     const timedOut = error?.name === 'AbortError';
-    console.error('AI API call failed:', timedOut ? 'timeout' : error?.name || 'unknown');
+    const cause = error?.cause && typeof error.cause === 'object' ? error.cause : null;
+    const errorCode = typeof error?.code === 'string' ? error.code : null;
+    const causeCode = typeof cause?.code === 'string' ? cause.code : null;
+    const causeMessage = typeof cause?.message === 'string' ? cause.message.slice(0, 300) : null;
+    const errorMessage = typeof error?.message === 'string' ? error.message.slice(0, 300) : null;
+
+    const knownCode = timedOut
+      ? 'timeout'
+      : causeCode || errorCode || 'network_error';
+
+    console.error('AI API call failed:', {
+      name: error?.name || null,
+      code: errorCode,
+      causeCode,
+      causeMessage,
+      message: errorMessage,
+    });
+
     return {
       reply: timedOut
         ? 'The AI provider timed out. Please try again later.'
@@ -611,7 +628,12 @@ async function callAiApi(messages) {
       provider: 'error',
       model: null,
       providerStatus: null,
-      providerCode: timedOut ? 'timeout' : 'network_error',
+      providerCode: knownCode,
+      errorName: error?.name || null,
+      errorCode,
+      causeCode,
+      causeMessage: causeCode ? causeMessage : null,
+      errorMessage: errorCode ? errorMessage : null,
     };
   }
 }
@@ -2647,6 +2669,9 @@ async function handleRequest(request, response) {
           model: aiResponse.model,
           providerStatus: aiResponse.providerStatus,
           providerCode: aiResponse.providerCode,
+          errorName: aiResponse.errorName,
+          errorCode: aiResponse.errorCode,
+          causeCode: aiResponse.causeCode,
           navigation: navAction,
         });
       } catch (error) {
