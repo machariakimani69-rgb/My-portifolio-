@@ -27,7 +27,7 @@ const applyTheme = (theme, savePreference = false) => {
 
 applyTheme((() => { try { return localStorage.getItem('portfolio-theme'); } catch { return null; } })() || document.documentElement?.dataset.defaultTheme || 'dark');
 
-if (themeButton) {
+if (themeButton && document.body?.dataset.sitePage === undefined) {
 	themeButton.addEventListener('click', () => {
 		const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
 		applyTheme(nextTheme, true);

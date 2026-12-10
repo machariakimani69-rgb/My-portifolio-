@@ -3,6 +3,30 @@
    David Macharia Kimani — Portfolio
    ============================================================ */
 
+/* ---- Dedicated page header ---- */
+.topbar {
+	position: sticky;
+	top: 0;
+	z-index: 100;
+	background: rgba(5, 10, 17, 0.92);
+	border-bottom: 1px solid var(--line);
+	backdrop-filter: blur(20px);
+	-webkit-backdrop-filter: blur(20px);
+}
+
+:root[data-theme="light"] .topbar {
+	background: rgba(247, 250, 252, 0.96);
+	border-bottom-color: var(--line-strong);
+}
+
+.brand {
+	text-decoration: none;
+}
+
+.brand span {
+	color: var(--primary);
+}
+
 /* ---- Profile engagement buttons on hero ---- */
 .profile-engagement {
 	display: flex;
@@ -505,6 +529,96 @@
 	text-align: center;
 	padding: 8px 16px;
 	border-top: 1px solid var(--line);
+}
+
+/* ===== Contact Form ===== */
+.mailto-contact-form,
+.local-contact-form {
+	width: 100%;
+	max-width: 760px;
+	margin: 28px auto 0;
+	padding: 24px;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	background: var(--glass);
+	box-sizing: border-box;
+}
+
+.mailto-contact-form h3,
+.mailto-contact-form p,
+.local-contact-form h3,
+.local-contact-form p,
+.contact-form-grid label,
+.local-feature-form label {
+	color: var(--ink);
+}
+
+.contact-form-grid,
+.local-feature-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 16px;
+}
+
+.contact-form-wide,
+.local-feature-wide {
+	grid-column: 1 / -1;
+}
+
+.contact-form-grid input,
+.contact-form-grid textarea,
+.local-feature-form input,
+.local-feature-form textarea {
+	width: 100%;
+	margin-top: 7px;
+	border: 1px solid var(--line-strong);
+	background: var(--bg-secondary);
+	color: var(--ink);
+	box-sizing: border-box;
+}
+
+.mailto-contact-form .button,
+.local-feature-form .button,
+.local-feature-form button[type="submit"] {
+	min-height: 44px;
+}
+
+:root[data-theme="light"] .mailto-contact-form,
+:root[data-theme="light"] .local-contact-form {
+	background: #ffffff;
+	border-color: rgba(15, 23, 42, 0.14);
+}
+
+:root[data-theme="light"] .contact-form-grid input,
+:root[data-theme="light"] .contact-form-grid textarea,
+:root[data-theme="light"] .local-feature-form input,
+:root[data-theme="light"] .local-feature-form textarea {
+	background: #f1f5f9;
+	color: #0f172a;
+	border-color: #aebbc7;
+}
+
+@media (max-width: 700px) {
+	.mailto-contact-form,
+	.local-contact-form {
+		padding: 18px;
+	}
+
+	.contact-form-grid,
+	.local-feature-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.contact-form-wide,
+	.local-feature-wide {
+		grid-column: auto;
+	}
+
+	.mailto-contact-form .button,
+	.local-feature-form .button,
+	.local-feature-form button[type="submit"] {
+		width: 100%;
+	}
 }
 
 /* ===== Testimonials ===== */

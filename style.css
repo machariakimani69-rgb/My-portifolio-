@@ -312,7 +312,7 @@ a {
 	position: sticky;
 	top: 0;
 	z-index: 100;
-	background: rgba(5, 10, 17, 0.6);
+	background: rgba(5, 10, 17, 0.92);
 	backdrop-filter: blur(20px);
 	-webkit-backdrop-filter: blur(20px);
 	border-bottom: 1px solid var(--line);
@@ -326,6 +326,11 @@ a {
 	grid-template-rows: auto;
 	align-items: center;
 	column-gap: 12px;
+}
+
+:root[data-theme="light"] .topbar {
+	background: rgba(247, 250, 252, 0.96);
+	border-bottom-color: var(--line-strong);
 }
 
 .brand {
@@ -1292,8 +1297,12 @@ h1 span {
 /* ===== Footer ===== */
 footer {
 	padding: 40px 0;
-	background: rgba(2, 6, 23, 0.4);
+	background: var(--bg-secondary);
 	border-top: 1px solid var(--line);
+}
+
+:root[data-theme="light"] footer {
+	background: #eaf0f4;
 }
 
 .footer-row {
@@ -1304,6 +1313,125 @@ footer {
 	padding-top: 18px;
 	font-size: 0.84rem;
 	color: var(--muted);
+}
+
+/* ===== Footer Utilities ===== */
+.page-utilities {
+	width: 100%;
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+	gap: 10px;
+	margin-top: 18px;
+	padding: 14px;
+	border: 1px solid var(--line);
+	border-radius: var(--radius-sm);
+	background: var(--panel);
+}
+
+.page-utilities button {
+	min-height: 44px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 9px 12px;
+	border: 1px solid var(--line);
+	border-radius: var(--radius-sm);
+	background: var(--bg-secondary);
+	color: var(--ink);
+	font-size: 0.82rem;
+	white-space: normal;
+}
+
+.page-utilities button:hover,
+.page-utilities button:focus-visible {
+	border-color: var(--primary);
+	color: var(--primary);
+	background: var(--primary-soft);
+}
+
+.page-utilities button svg {
+	width: 18px;
+	height: 18px;
+	flex: 0 0 auto;
+}
+
+:root[data-theme="light"] .page-utilities {
+	background: #ffffff;
+	border-color: rgba(15, 23, 42, 0.14);
+}
+
+:root[data-theme="light"] .page-utilities button {
+	background: #edf3f7;
+	color: #0f172a;
+}
+
+/* ===== Skill Tags ===== */
+.skill-interest {
+	min-height: 44px;
+	padding: 9px 14px;
+	line-height: 1.35;
+	text-align: center;
+	border: 1px solid var(--line);
+	color: var(--ink);
+}
+
+/* ===== Contact Form ===== */
+.mailto-contact-form {
+	width: 100%;
+	max-width: 760px;
+	margin: 28px auto 0;
+	padding: 24px;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	background: var(--glass);
+	box-sizing: border-box;
+}
+
+.mailto-contact-form h3,
+.mailto-contact-form p {
+	color: var(--ink);
+}
+
+.contact-form-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 16px;
+}
+
+.contact-form-grid label {
+	min-width: 0;
+	color: var(--ink);
+	font-weight: 600;
+}
+
+.contact-form-grid input,
+.contact-form-grid textarea {
+	margin-top: 7px;
+	border: 1px solid var(--line-strong);
+	background: var(--bg-secondary);
+	color: var(--ink);
+}
+
+.contact-form-wide {
+	grid-column: 1 / -1;
+}
+
+.mailto-contact-form .button {
+	width: auto;
+	min-height: 44px;
+}
+
+:root[data-theme="light"] .mailto-contact-form {
+	background: #ffffff;
+	border-color: rgba(15, 23, 42, 0.14);
+}
+
+:root[data-theme="light"] .contact-form-grid input,
+:root[data-theme="light"] .contact-form-grid textarea {
+	background: #f1f5f9;
+	color: #0f172a;
+	border-color: #aebbc7;
 }
 
 /* ===== Utilities ===== */
@@ -1692,6 +1820,10 @@ button:focus-visible {
 		padding: 60px 0;
 	}
 
+	.page-utilities {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
 	.footer-row {
 		flex-direction: column;
 		gap: 12px;
@@ -1784,6 +1916,32 @@ button:focus-visible {
 		padding: 45px 0;
 	}
 
+	.contact-form-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.contact-form-wide {
+		grid-column: auto;
+	}
+
+	.mailto-contact-form {
+		padding: 18px;
+	}
+
+	.mailto-contact-form .button {
+		width: 100%;
+	}
+
+	.page-utilities {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		padding: 10px;
+	}
+
+	.page-utilities button {
+		font-size: 0.78rem;
+		padding-inline: 8px;
+	}
+
 	footer .footer-row {
 		flex-direction: column;
 		gap: 10px;
@@ -1835,6 +1993,10 @@ button:focus-visible {
 
 	.contact {
 		padding: 40px 0;
+	}
+
+	.page-utilities {
+		grid-template-columns: 1fr;
 	}
 
 	footer .footer-row {
