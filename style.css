@@ -2116,6 +2116,24 @@ button:focus-visible {
 	fill: currentColor;
 }
 
+.ai-send-button {
+	width: 44px;
+	min-width: 44px;
+	height: 44px;
+	border: none;
+	border-radius: 50%;
+	background: var(--primary);
+	color: #000000;
+	cursor: pointer;
+	display: grid;
+	place-items: center;
+}
+
+.ai-send-button svg {
+	width: 20px;
+	height: 20px;
+}
+
 .ai-suggestions {
 	display: flex;
 	flex-wrap: wrap;

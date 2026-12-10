@@ -1553,10 +1553,51 @@ function addPortfolioAssistant() {
 		}
 	};
 
+	const buildLocalAnswer = (text) => {
+		const message = text.toLowerCase();
+		if (/^(hi|hello|hey|good morning|good afternoon|good evening)/.test(message)) {
+			return "Hello! I’m David Macharia Kimani’s portfolio assistant. Ask me about his education, Computer Science studies, skills, projects, athletics, or contact details.";
+		}
+		if (/educ|study|university|computer science|course/.test(message)) {
+			return 'David is pursuing a BSc in Computer Science at the University of Embu for 2024–2028. He completed secondary education at Mwihangia Mixed Day Secondary School with a B+ and primary education at Mwihangia Primary School with 299 marks.';
+		}
+		if (/skill|technical|technology|programming|language|html|css|javascript|git/.test(message)) {
+			return 'David’s current technical skills include HTML, CSS, JavaScript, responsive design, UI/UX basics, Git and GitHub, and frontend-focused web development.';
+		}
+		if (/project|portfolio|contact form|analytics dashboard|live demo|github/.test(message)) {
+			return 'David has built a portfolio website, a contact form system, and a privacy-focused analytics dashboard. The portfolio uses vanilla JavaScript and Node.js, while the contact system includes visitor authentication and an admin inbox.';
+		}
+		if (/certificate|certification|badge|award/.test(message)) {
+			return 'The current portfolio does not list any certificates or awards as part of David’s profile.';
+		}
+		if (/athletic|sport|running|fitness|achievement/.test(message)) {
+			return 'David is active in athletics and values discipline, consistency, focus, and steady improvement. His athletic interests complement his Computer Science studies and coding practice.';
+		}
+		if (/contact|email|whatsapp|linkedin|reach|message/.test(message)) {
+			return 'You can contact David by email at machariakimani69@gmail.com, through LinkedIn, or through WhatsApp using the contact section links on this portfolio.';
+		}
+		return 'I do not have enough portfolio information to answer that reliably. Ask me about David’s education, skills, projects, certificates, athletics, or contact details.';
+	};
+
 	const sendMessage = async (text) => {
 		if (!text.trim()) return;
 		addMessage(text, 'user', { role: 'You' });
 		input.value = '';
+
+		let visitorAuthenticated = false;
+		try {
+			const sessionResponse = await window.portfolioApiFetch('/api/visitor/session', { cache: 'no-store' });
+			if (sessionResponse.ok) {
+				const session = await sessionResponse.json();
+				visitorAuthenticated = Boolean(session.authenticated);
+			}
+		} catch {}
+
+		if (!visitorAuthenticated) {
+			addMessage(buildLocalAnswer(text), 'ai', { role: 'Assistant', time: 'Portfolio knowledge' });
+			addMessage('Sign in or create a visitor account to use live AI answers.', 'ai', { role: 'Assistant', time: 'Account required' });
+			return;
+		}
 
 		const typingEl = showTyping();
 		try {
@@ -1567,12 +1608,18 @@ function addPortfolioAssistant() {
 			hideTyping(typingEl);
 
 			if (!response.ok) {
-				addMessage('I am temporarily unable to respond. Please try again later.', 'ai', { role: 'Assistant' });
+				addMessage(buildLocalAnswer(text), 'ai', { role: 'Assistant', time: 'Portfolio knowledge' });
 				return;
 			}
 
 			const data = await response.json();
-			addMessage(data.reply || 'I am not sure how to respond.', 'ai', { role: 'Assistant', time: 'Just now' });
+			if (data.provider === 'none') {
+				addMessage(buildLocalAnswer(text), 'ai', { role: 'Assistant', time: 'Portfolio knowledge' });
+			} else if (data.provider === 'error' || !data.reply) {
+				addMessage(data.reply || 'The AI provider is temporarily unavailable.', 'ai', { role: 'Assistant', time: 'AI service' });
+			} else {
+				addMessage(data.reply, 'ai', { role: 'Assistant', time: 'Just now' });
+			}
 
 			if (data.navigation) {
 				setTimeout(() => handleNavigation(data.navigation), 800);

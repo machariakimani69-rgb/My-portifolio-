@@ -530,9 +530,13 @@ async function callAiApi(messages) {
       reply: 'The AI assistant is not yet configured. Please contact the site owner to set up AI API credentials.',
       provider: 'none',
       model: null,
+      providerStatus: null,
+      providerCode: null,
     };
   }
 
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20_000);
   try {
     const response = await fetch(apiUrl, {
       method: 'POST',
@@ -540,6 +544,7 @@ async function callAiApi(messages) {
         'Content-Type': 'application/json',
         Authorization: 'Bearer ' + apiKey,
       },
+      signal: controller.signal,
       body: JSON.stringify({
         model: process.env.AI_MODEL || 'gpt-3.5-turbo',
         messages: messages,
@@ -548,29 +553,65 @@ async function callAiApi(messages) {
       }),
     });
 
+    clearTimeout(timeout);
     if (!response.ok) {
       const errorBody = await response.text().catch(() => '');
-      console.error('AI API error:', response.status, errorBody);
+      let providerCode = null;
+      try {
+        const parsed = JSON.parse(errorBody);
+        providerCode = typeof parsed?.error?.code === 'string'
+          ? parsed.error.code.slice(0, 100)
+          : null;
+      } catch {}
+
+      console.error('AI API error:', response.status, providerCode || 'unknown');
+
+      let reply;
+      if (response.status === 401) {
+        reply = 'The AI provider rejected the configured API key. Verify AI_API_KEY on the backend service.';
+      } else if (response.status === 403) {
+        reply = 'The AI provider denied this request. Verify the API key permissions and account access.';
+      } else if (response.status === 429) {
+        reply = 'The AI provider is rate limited or the account usage limit was reached. Check provider usage and billing.';
+      } else if (response.status === 404) {
+        reply = 'The configured AI endpoint or model is unavailable. Verify AI_API_URL and AI_MODEL.';
+      } else if (response.status >= 500) {
+        reply = 'The AI provider is temporarily unavailable. Please try again later.';
+      } else {
+        reply = 'The AI provider rejected the request. Verify AI_API_URL and AI_MODEL.';
+      }
+
       return {
-        reply: 'I am temporarily unable to respond. Please try again later or contact David directly.',
+        reply,
         provider: 'error',
         model: null,
+        providerStatus: response.status,
+        providerCode,
       };
     }
 
+    clearTimeout(timeout);
     const data = await response.json();
     const text = data.choices?.[0]?.message?.content || '';
     return {
       reply: text.trim() || 'I am not sure how to respond to that.',
       provider: 'configured',
       model: data.model || process.env.AI_MODEL || 'gpt-3.5-turbo',
+      providerStatus: response.status,
+      providerCode: null,
     };
   } catch (error) {
-    console.error('AI API call failed:', error);
+    clearTimeout(timeout);
+    const timedOut = error?.name === 'AbortError';
+    console.error('AI API call failed:', timedOut ? 'timeout' : error?.name || 'unknown');
     return {
-      reply: 'I am temporarily unable to respond. Please try again later or contact David directly.',
+      reply: timedOut
+        ? 'The AI provider timed out. Please try again later.'
+        : 'The AI provider could not be reached. Please try again later or contact David directly.',
       provider: 'error',
       model: null,
+      providerStatus: null,
+      providerCode: timedOut ? 'timeout' : 'network_error',
     };
   }
 }
@@ -2604,6 +2645,8 @@ async function handleRequest(request, response) {
           reply: aiResponse.reply,
           provider: aiResponse.provider,
           model: aiResponse.model,
+          providerStatus: aiResponse.providerStatus,
+          providerCode: aiResponse.providerCode,
           navigation: navAction,
         });
       } catch (error) {
