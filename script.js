@@ -245,7 +245,7 @@ if (menuButton && navigation) {
 	});
 }
 
-const mediaQueryList = window.matchMedia('(max-width: 700px)');
+const mediaQueryList = window.matchMedia('(max-width: 900px)');
 
 function placeNavLinks() {
 	if (!navigation || !menuButton) return;
@@ -280,7 +280,7 @@ navigationLinks.forEach((link) => {
 /* ===== Typing effect for hero ===== */
 const typingElement = document.querySelector('#typingEffect');
 const typingWords = ['Software Developer', 'Web Developer', 'Computer Science Student', 'Future Software Engineer'];
-if (typingElement && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+if (typingElement && window.matchMedia('(max-width: 700px), (prefers-reduced-motion: reduce)').matches) {
 	typingElement.textContent = typingWords[0];
 } else if (typingElement) {
 	let wordIndex = 0;

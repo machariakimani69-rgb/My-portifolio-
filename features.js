@@ -1375,11 +1375,12 @@ function addAchievementCounters() {
 		{ value: 1, label: 'Portfolio' },
 	];
 
+	const staticCounters = window.matchMedia('(max-width: 700px), (prefers-reduced-motion: reduce)').matches;
 	stats.forEach((stat) => {
 		const card = document.createElement('article');
 		card.className = 'achievement-card';
 		card.innerHTML = `
-			<span class="counter-value" data-target="${stat.value}">0</span>
+			<span class="counter-value" data-target="${stat.value}">${staticCounters ? stat.value : 0}</span>
 			<p class="counter-label">${stat.label}</p>
 		`;
 		countersContainer.appendChild(card);
@@ -1391,6 +1392,8 @@ function addAchievementCounters() {
 	} else {
 		document.querySelector('main')?.appendChild(countersContainer);
 	}
+
+	if (staticCounters) return;
 
 	const observer = new IntersectionObserver((entries) => {
 		entries.forEach((entry) => {
@@ -1691,10 +1694,13 @@ addProjectTools();
 addContactActions();
 addPageUtilities();
 addLocalPortfolioTools();
-addWelcomeAnimation();
-addAnimatedIntroduction();
-addFloatingTechIcons();
-addCustomCursor();
+
+const mobileOrReducedMotion = window.matchMedia('(max-width: 700px), (prefers-reduced-motion: reduce)').matches;
+if (!mobileOrReducedMotion) {
+	addWelcomeAnimation();
+	addFloatingTechIcons();
+	addCustomCursor();
+}
 addAchievementCounters();
 addPortfolioAssistant();
 addTestimonials();
