@@ -1359,7 +1359,48 @@ function addCustomCursor() {
 
 function addAchievementCounters() {
 	const existing = document.querySelector('.achievement-counters');
-	if (existing) return;
+	if (existing) {
+		const certificatesCount = document.querySelectorAll('.certificate-list article').length || 0;
+		const projectsCount = document.querySelectorAll('#portfolioProjects .project-card').length || 3;
+		const values = [certificatesCount, projectsCount, 2024, 1];
+		existing.querySelectorAll('.counter-value').forEach((counter, index) => {
+			counter.dataset.target = String(values[index] ?? 0);
+		});
+		const countersContainer = existing;
+		const staticCounters = window.matchMedia('(max-width: 700px), (prefers-reduced-motion: reduce)').matches;
+		if (!staticCounters) {
+			countersContainer.querySelectorAll('.counter-value').forEach((counter) => {
+				counter.textContent = '0';
+			});
+			const observer = new IntersectionObserver((entries) => {
+				entries.forEach((entry) => {
+					if (!entry.isIntersecting) return;
+					entry.target.querySelectorAll('.counter-value').forEach((counter) => {
+						const target = Number(counter.dataset.target);
+						let current = 0;
+						const duration = 1500;
+						const increment = target / (duration / 16);
+						const timer = setInterval(() => {
+							current += increment;
+							if (current >= target) {
+								counter.textContent = String(target);
+								clearInterval(timer);
+							} else {
+								counter.textContent = String(Math.floor(current));
+							}
+						}, 16);
+					});
+					observer.unobserve(entry.target);
+				});
+			}, { threshold: 0.3 });
+			observer.observe(countersContainer);
+		} else {
+			countersContainer.querySelectorAll('.counter-value').forEach((counter) => {
+				counter.textContent = counter.dataset.target;
+			});
+		}
+		return;
+	}
 
 	const countersContainer = document.createElement('section');
 	countersContainer.className = 'achievement-counters';
@@ -1590,9 +1631,11 @@ function addPortfolioAssistant() {
 }
 
 function addTestimonials() {
-	const testimonialsSection = document.createElement('section');
-	testimonialsSection.className = 'testimonial-section';
-	testimonialsSection.innerHTML = `
+	let testimonialsSection = document.querySelector('.testimonial-section');
+	if (!testimonialsSection) {
+		testimonialsSection = document.createElement('section');
+		testimonialsSection.className = 'testimonial-section';
+		testimonialsSection.innerHTML = `
 		<h2>What People Say</h2>
 		<div class="testimonial-grid" id="testimonialGrid"></div>
 		<form class="testimonial-form" id="testimonialForm">
@@ -1603,12 +1646,15 @@ function addTestimonials() {
 			<p class="testimonial-status" id="testimonialStatus"></p>
 		</form>
 	`;
+	}
 
-	const hero = document.querySelector('#home .container');
-	if (hero) {
-		hero.parentNode.insertBefore(testimonialsSection, hero.nextSibling);
-	} else {
-		document.querySelector('main')?.appendChild(testimonialsSection);
+	if (!document.querySelector('.testimonial-section')) {
+		const hero = document.querySelector('#home .container');
+		if (hero) {
+			hero.parentNode.insertBefore(testimonialsSection, hero.nextSibling);
+		} else {
+			document.querySelector('main')?.appendChild(testimonialsSection);
+		}
 	}
 
 	const grid = document.querySelector('#testimonialGrid');
@@ -1681,7 +1727,14 @@ function addTestimonials() {
 		}
 	});
 
-	loadTestimonials();
+	const testimonialObserver = new IntersectionObserver((entries, observer) => {
+		entries.forEach((entry) => {
+			if (!entry.isIntersecting) return;
+			loadTestimonials();
+			observer.disconnect();
+		});
+	}, { rootMargin: '300px 0px' });
+	testimonialObserver.observe(testimonialsSection);
 }
 
 addProfileEngagement();
@@ -1693,7 +1746,15 @@ addGlobalSearch();
 addProjectTools();
 addContactActions();
 addPageUtilities();
-addLocalPortfolioTools();
+let localToolsHydrated = false;
+const hydrateLocalTools = () => {
+  if (localToolsHydrated) return;
+  localToolsHydrated = true;
+  addLocalPortfolioTools();
+};
+
+document.addEventListener('pointerdown', hydrateLocalTools, { once: true, passive: true });
+document.addEventListener('keydown', hydrateLocalTools, { once: true });
 
 const mobileOrReducedMotion = window.matchMedia('(max-width: 700px), (prefers-reduced-motion: reduce)').matches;
 if (!mobileOrReducedMotion) {

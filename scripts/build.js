@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const esbuild = require('esbuild');
 
 const projectDirectory = path.join(__dirname, '..');
 const outputDirectory = path.join(projectDirectory, 'dist');
@@ -17,7 +18,24 @@ const browserScripts = [
 ];
 
 for (const name of [...staticPages, ...browserScripts]) {
-  fs.copyFileSync(path.join(projectDirectory, name), path.join(outputDirectory, name));
+  const sourcePath = path.join(projectDirectory, name);
+  const outputPath = path.join(outputDirectory, name);
+  if (/\.js$/i.test(name)) {
+    const result = esbuild.transformSync(fs.readFileSync(sourcePath, 'utf8'), {
+      loader: 'js',
+      minify: true,
+      target: 'es2020',
+    });
+    fs.writeFileSync(outputPath, result.code);
+  } else if (/\.css$/i.test(name)) {
+    const result = esbuild.transformSync(fs.readFileSync(sourcePath, 'utf8'), {
+      loader: 'css',
+      minify: true,
+    });
+    fs.writeFileSync(outputPath, result.code);
+  } else {
+    fs.copyFileSync(sourcePath, outputPath);
+  }
 }
 
 for (const directory of ['assets', 'myimages', 'public']) {
@@ -40,6 +58,15 @@ fs.writeFileSync(
   path.join(outputDirectory, 'portfolio-api-config.js'),
   `window.PORTFOLIO_API_BASE_URL = ${JSON.stringify(configuredApiBaseUrl)};\n`,
 );
+
+esbuild.buildSync({
+  entryPoints: [path.join(projectDirectory, 'lucide-icons.js')],
+  outfile: path.join(outputDirectory, 'lucide.min.js'),
+  bundle: true,
+  minify: true,
+  format: 'iife',
+  target: 'es2020',
+});
 
 const chartOutput = path.join(outputDirectory, 'vendor', 'chart.js');
 fs.mkdirSync(path.dirname(chartOutput), { recursive: true });

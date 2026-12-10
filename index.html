@@ -9,6 +9,7 @@
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23050b14'/%3E%3Cpath d='M20 22h24v8H28v6h16v8H20V22z' fill='%2300d4ff'/%3E%3C/svg%3E" />
     <link rel="preload" as="image" type="image/webp" href="myimages/file_00000000ddbc8211a635f50bfd929a0f-768.webp" imagesrcset="myimages/file_00000000ddbc8211a635f50bfd929a0f-480.webp 480w, myimages/file_00000000ddbc8211a635f50bfd929a0f-768.webp 768w, myimages/file_00000000ddbc8211a635f50bfd929a0f-900.webp 900w, myimages/file_00000000ddbc8211a635f50bfd929a0f.webp 1536w" imagesizes="(max-width: 900px) min(520px, calc(100vw - 40px)), 520px" fetchpriority="high" />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
     <title>David Macharia Kimani | Software Developer</title>
@@ -118,7 +119,25 @@
               <span>BSc Computer Science · UoEm</span>
             </div>
           </div>
+          <section class="achievement-counters" aria-label="Portfolio achievements">
+            <article class="achievement-card"><span class="counter-value" data-target="0">0</span><p class="counter-label">Certificates</p></article>
+            <article class="achievement-card"><span class="counter-value" data-target="3">3</span><p class="counter-label">Projects</p></article>
+            <article class="achievement-card"><span class="counter-value" data-target="2024">2024</span><p class="counter-label">Studies Since</p></article>
+            <article class="achievement-card"><span class="counter-value" data-target="1">1</span><p class="counter-label">Portfolio</p></article>
+          </section>
         </div>
+      </section>
+
+      <section class="testimonial-section container" aria-label="Testimonials">
+        <h2>What People Say</h2>
+        <div class="testimonial-grid" id="testimonialGrid"></div>
+        <form class="testimonial-form" id="testimonialForm">
+          <h3>Share Your Recommendation</h3>
+          <label>Your name<input type="text" name="name" maxlength="100" autocomplete="name" required></label>
+          <label>Your message<textarea name="message" rows="4" maxlength="1000" minlength="2" required></textarea></label>
+          <button type="submit">Submit for Review</button>
+          <p class="testimonial-status" id="testimonialStatus"></p>
+        </form>
       </section>
 
       <section class="section" id="about">
@@ -512,7 +531,7 @@
 
     <script src="portfolio-api-config.js" defer></script>
     <script src="portfolio-api.js" defer></script>
-    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+    <script src="lucide.min.js" defer></script>
     <script src="features.js" defer></script>
     <script src="script.js" defer></script>
   </body>

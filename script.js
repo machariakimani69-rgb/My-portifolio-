@@ -34,10 +34,6 @@ if (themeButton) {
 	});
 }
 
-if (window.lucide?.createIcons) {
-	window.lucide.createIcons();
-}
-
 if (yearElement) {
 	yearElement.textContent = new Date().getFullYear();
 }
@@ -202,13 +198,20 @@ const renderPortfolio = (data) => {
 	renderContacts(contacts);
 	renderContacts(pageContacts);
 
-	if (window.lucide?.createIcons) window.lucide.createIcons();
 };
 
-window.portfolioApiFetch('/api/portfolio', { cache: 'no-store' })
-	.then((response) => (response.ok ? response.json() : null))
-	.then(renderPortfolio)
-	.catch(() => {});
+let portfolioHydrated = false;
+const hydratePortfolio = () => {
+	if (portfolioHydrated) return;
+	portfolioHydrated = true;
+	window.portfolioApiFetch('/api/portfolio', { cache: 'no-store' })
+		.then((response) => (response.ok ? response.json() : null))
+		.then(renderPortfolio)
+		.catch(() => {});
+};
+
+document.addEventListener('pointerdown', hydratePortfolio, { once: true, passive: true });
+document.addEventListener('keydown', hydratePortfolio, { once: true });
 
 const setMenuOpen = (isOpen) => {
 	if (!menuButton || !navigation) return;
