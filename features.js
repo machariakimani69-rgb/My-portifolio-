@@ -642,7 +642,7 @@ function addContactActions() {
     });
 
     const contactArea = links.closest('.contact') || links.closest('.page-block');
-    if (!contactArea || contactArea.querySelector('.mailto-contact-form')) return;
+    if (!contactArea || contactArea.querySelector('.mailto-contact-form, .local-contact-form')) return;
 
     const form = document.createElement('form');
     form.className = 'mailto-contact-form';
@@ -686,13 +686,6 @@ function addContactActions() {
     });
     contactArea.append(form);
     if (window.lucide?.createIcons) window.lucide.createIcons();
-  });
-
-  document.querySelectorAll('.contact-links').forEach((links) => {
-    if (links.dataset.contactObserver) return;
-    links.dataset.contactObserver = 'ready';
-    const observer = new MutationObserver(() => addContactActions());
-    observer.observe(links, { childList: true });
   });
 }
 
@@ -1074,7 +1067,7 @@ function addLocalPortfolioTools() {
         }
       }
 
-      if (pageKey === 'contact.html' && !document.querySelector('.mailto-contact-form')) {
+      if (pageKey === 'contact.html' && !document.querySelector('.mailto-contact-form, .local-contact-form')) {
         const main = document.querySelector('main');
         if (main) {
           const section = document.createElement('section');
@@ -1800,8 +1793,7 @@ const hydrateLocalTools = () => {
   addLocalPortfolioTools();
 };
 
-document.addEventListener('pointerdown', hydrateLocalTools, { once: true, passive: true });
-document.addEventListener('keydown', hydrateLocalTools, { once: true });
+hydrateLocalTools();
 
 const mobileOrReducedMotion = window.matchMedia('(max-width: 700px), (prefers-reduced-motion: reduce)').matches;
 if (!mobileOrReducedMotion) {

@@ -12,6 +12,8 @@
 	--ink: #eef2f7;
 	--ink-muted: #94a3b8;
 	--ink-dim: #64748b;
+	--muted: #94a3b8;
+	--surface-raised: rgba(255, 255, 255, 0.04);
 	--primary: #00d4ff;
 	--primary-dark: #0078a0;
 	--primary-glow: rgba(0, 212, 255, 0.35);
@@ -46,6 +48,8 @@
 	--ink: #0f172a;
 	--ink-muted: #64748b;
 	--ink-dim: #94a3b8;
+	--muted: #64748b;
+	--surface-raised: #ffffff;
 	--primary: #0099d9;
 	--primary-dark: #005f7a;
 	--primary-glow: rgba(0, 212, 255, 0.2);
@@ -1466,7 +1470,7 @@ footer {
 
 .back-to-top {
 	position: fixed;
-	right: 22px;
+	left: 22px;
 	bottom: 22px;
 	z-index: 50;
 	width: 44px;
@@ -1499,7 +1503,7 @@ footer {
 
 .feature-toast {
 	position: fixed;
-	right: 20px;
+	left: 20px;
 	bottom: 78px;
 	z-index: 60;
 	max-width: min(360px, calc(100vw - 40px));
@@ -2006,7 +2010,7 @@ button:focus-visible {
 	}
 
 	.back-to-top {
-		right: 14px;
+		left: 14px;
 		bottom: 14px;
 		width: 40px;
 		height: 40px;

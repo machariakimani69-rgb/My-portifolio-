@@ -42,7 +42,10 @@ const applyShellTheme = (theme, savePreference = false) => {
   }
 };
 
-applyShellTheme(readSavedTheme() || (document.documentElement?.dataset.defaultTheme) || 'dark');
+const savedTheme = readSavedTheme();
+if (savedTheme) {
+	applyShellTheme(savedTheme, false);
+}
 
 const pageDefinitions = {
   about: {

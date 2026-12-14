@@ -25,7 +25,10 @@ const applyTheme = (theme, savePreference = false) => {
 	}
 };
 
-applyTheme((() => { try { return localStorage.getItem('portfolio-theme'); } catch { return null; } })() || document.documentElement?.dataset.defaultTheme || 'dark');
+const savedTheme = (() => { try { return localStorage.getItem('portfolio-theme'); } catch { return null; } })();
+if (savedTheme) {
+	applyTheme(savedTheme, false);
+}
 
 if (themeButton && document.body?.dataset.sitePage === undefined) {
 	themeButton.addEventListener('click', () => {

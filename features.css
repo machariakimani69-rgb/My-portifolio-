@@ -196,7 +196,7 @@
 .photo-gallery-item img {
 	display: block;
 	width: 100%;
-	height: 200px;
+	height: auto;
 	object-fit: cover;
 }
 
