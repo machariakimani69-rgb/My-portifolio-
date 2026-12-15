@@ -468,7 +468,7 @@ test('portfolio-api-config.js falls back to static file when env var is missing'
     const config = await fetch(`${baseUrl}/portfolio-api-config.js`);
     assert.equal(config.status, 200);
     const body = await config.text();
-    assert.match(body, /window\.PORTFOLIO_API_BASE_URL = 'https:\/\/david-portfolio-backend\.onrender\.com';/);
+    assert.match(body, /window\.PORTFOLIO_API_BASE_URL = 'https:\/\/david-portifolio-backend\.onrender\.com';/);
   } finally {
     process.env.PORTFOLIO_API_BASE_URL = originalValue;
   }

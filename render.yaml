@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: david-portfolio-backend
+    name: david-portifolio-backend
     runtime: node
     repo: https://github.com/machariakimani69-rgb/My-portifolio-
     branch: main
