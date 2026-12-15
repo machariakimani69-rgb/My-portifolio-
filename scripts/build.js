@@ -39,7 +39,10 @@ for (const name of [...staticPages, ...browserScripts]) {
 }
 
 for (const directory of ['assets', 'myimages', 'public']) {
-  fs.cpSync(path.join(projectDirectory, directory), path.join(outputDirectory, directory), { recursive: true });
+  const sourceDir = path.join(projectDirectory, directory);
+  if (fs.existsSync(sourceDir)) {
+    fs.cpSync(sourceDir, path.join(outputDirectory, directory), { recursive: true });
+  }
 }
 
 const configuredApiBaseUrl = (process.env.PORTFOLIO_API_BASE_URL || '').trim();
