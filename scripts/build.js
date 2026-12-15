@@ -7,7 +7,7 @@ const outputDirectory = path.join(projectDirectory, 'dist');
 fs.mkdirSync(outputDirectory, { recursive: true });
 
 const staticPages = fs.readdirSync(projectDirectory)
-  .filter((name) => /\.(?:html|css)$/i.test(name));
+  .filter((name) => /\.(?:html|css)$/i.test(name) || name === 'sw.js');
 const browserScripts = [
   'account.js',
   'admin.js',

@@ -5,6 +5,7 @@ const http = require('node:http');
 const { Readable } = require('node:stream');
 const { promisify } = require('node:util');
 const bcrypt = require('bcryptjs');
+const webpush = require('web-push');
 
 const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, 'data');
@@ -56,9 +57,27 @@ const EMAIL_PROVIDER = process.env.EMAIL_PROVIDER || 'resend';
 const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
 const EMAIL_FROM = process.env.EMAIL_FROM || '';
 const EMAIL_BASE_URL = process.env.EMAIL_BASE_URL || '';
+
+const TWILIO_ACCOUNT_SID = process.env.TWILIO_ACCOUNT_SID || '';
+const TWILIO_AUTH_TOKEN = process.env.TWILIO_AUTH_TOKEN || '';
+const TWILIO_FROM_NUMBER = process.env.TWILIO_FROM_NUMBER || '';
+const SMS_RECIPIENT_NUMBERS = ['+254769956915', '+254742933894'];
+
+const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || '';
+const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || '';
+const VAPID_EMAIL = process.env.VAPID_EMAIL || '';
+
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '0.0.0.0';
 const isProduction = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+
+if (VAPID_PRIVATE_KEY && VAPID_PUBLIC_KEY && VAPID_EMAIL) {
+  webpush.setVapidDetails(
+    `mailto:${VAPID_EMAIL}`,
+    VAPID_PUBLIC_KEY,
+    VAPID_PRIVATE_KEY,
+  );
+}
 
 // Local file storage configuration (temporary — Render filesystem is ephemeral)
 // WARNING: Files stored under uploads/ may be lost after service redeployment or restart.
@@ -506,6 +525,110 @@ async function sendContactEmail(name, email, subject, message, baseUrl) {
   } catch (error) {
     console.error('Failed to send contact email:', error);
     return false;
+  }
+}
+
+async function sendTwilioMessage(to, body, isWhatsApp = false) {
+  if (!TWILIO_ACCOUNT_SID || !TWILIO_AUTH_TOKEN || !TWILIO_FROM_NUMBER) {
+    return false;
+  }
+  const from = isWhatsApp ? `whatsapp:${TWILIO_FROM_NUMBER}` : TWILIO_FROM_NUMBER;
+  const whatsappTo = isWhatsApp ? `whatsapp:${to}` : to;
+  try {
+    const response = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${TWILIO_ACCOUNT_SID}/Messages.json`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Authorization: 'Basic ' + Buffer.from(`${TWILIO_ACCOUNT_SID}:${TWILIO_AUTH_TOKEN}`).toString('base64'),
+      },
+      body: new URLSearchParams({
+        From: from,
+        To: whatsappTo,
+        Body: body,
+      }),
+    });
+    if (!response.ok) {
+      const errorBody = await response.text().catch(() => '');
+      console.error('Twilio API error:', response.status, errorBody);
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.error('Failed to send Twilio message:', error);
+    return false;
+  }
+}
+
+function buildContactNotificationBody(name, email, subject, message) {
+  return `New portfolio contact:\nName: ${name}\nEmail: ${email}\nSubject: ${subject}\nMessage: ${message}`;
+}
+
+async function sendSmsNotifications(name, email, subject, message) {
+  if (!TWILIO_ACCOUNT_SID || !TWILIO_AUTH_TOKEN || !TWILIO_FROM_NUMBER) {
+    return;
+  }
+  const body = buildContactNotificationBody(name, email, subject, message);
+  for (const number of SMS_RECIPIENT_NUMBERS) {
+    await sendTwilioMessage(number, body, false);
+  }
+}
+
+async function sendWhatsAppNotifications(name, email, subject, message) {
+  if (!TWILIO_ACCOUNT_SID || !TWILIO_AUTH_TOKEN || !TWILIO_FROM_NUMBER) {
+    return;
+  }
+  const body = buildContactNotificationBody(name, email, subject, message);
+  for (const number of SMS_RECIPIENT_NUMBERS) {
+    await sendTwilioMessage(number, body, true);
+  }
+}
+
+function buildPushNotificationBody(name, subject, preview) {
+  return `New contact from ${name} — ${subject}${preview ? `: ${preview}` : ''}`;
+}
+
+async function sendPushNotification(name, subject, message) {
+  if (!VAPID_PRIVATE_KEY || !VAPID_PUBLIC_KEY || !VAPID_EMAIL) {
+    return;
+  }
+  const preview = message.slice(0, 120);
+  const body = buildPushNotificationBody(name, subject, preview);
+  const payload = JSON.stringify({
+    title: 'New contact form submission',
+    body,
+    icon: '/favicon.ico',
+    badge: '/favicon.ico',
+    tag: 'contact-form',
+    requireInteraction: false,
+  });
+  const subscriptions = await database.listPushSubscriptions();
+  for (const subscription of subscriptions) {
+    try {
+      await webpush.sendNotification(
+        {
+          endpoint: subscription.endpoint,
+          keys: {
+            p256dh: subscription.p256dhKey,
+            auth: subscription.authKey,
+          },
+        },
+        payload,
+        {
+          TTL: 86400,
+          vapidDetails: {
+            subject: `mailto:${VAPID_EMAIL}`,
+            publicKey: VAPID_PUBLIC_KEY,
+            privateKey: VAPID_PRIVATE_KEY,
+          },
+        },
+      );
+    } catch (error) {
+      const statusCode = error.statusCode;
+      if (statusCode === 404 || statusCode === 410) {
+        await database.removeExpiredPushSubscription(subscription.endpoint);
+      }
+      console.error('Push notification delivery failed:', error.message);
+    }
   }
 }
 
@@ -1696,6 +1819,38 @@ async function handleRequest(request, response) {
       } catch {
         // Email delivery failed but message is preserved in the database
       }
+      try {
+        const subject = submission.message.message.split('\n')[0].replace(/^Subject:\s*/, '') || 'Contact message';
+        await sendSmsNotifications(
+          submission.message.displayName,
+          submission.message.email,
+          subject,
+          submission.message.message,
+        );
+      } catch {
+        // SMS delivery failed but message is preserved in the database
+      }
+      try {
+        const subject = submission.message.message.split('\n')[0].replace(/^Subject:\s*/, '') || 'Contact message';
+        await sendWhatsAppNotifications(
+          submission.message.displayName,
+          submission.message.email,
+          subject,
+          submission.message.message,
+        );
+      } catch {
+        // WhatsApp delivery failed but message is preserved in the database
+      }
+      try {
+        const subject = submission.message.message.split('\n')[0].replace(/^Subject:\s*/, '') || 'Contact message';
+        await sendPushNotification(
+          submission.message.displayName,
+          subject,
+          submission.message.message,
+        );
+      } catch {
+        // Push notification delivery failed but message is preserved in the database
+      }
       return sendJson(response, 201, { submitted: true, delivery: emailSent ? 'email' : 'local-inbox' });
     } catch (error) {
       if (['Request body is too large.', 'Request body must be valid JSON.'].includes(error.message)) {
@@ -2246,6 +2401,61 @@ async function handleRequest(request, response) {
       } catch (error) {
         console.error('Admin sign-out could not be recorded:', error);
         return sendJson(response, 500, { error: 'Admin sign-out could not be completed.' });
+      }
+    }
+
+    if (request.method === 'GET' && pathname === '/api/push/vapid-public-key') {
+      return sendJson(response, 200, { publicKey: VAPID_PUBLIC_KEY });
+    }
+
+    if (request.method === 'POST' && pathname === '/api/push/subscribe') {
+      try {
+        const payload = await readJson(request);
+        if (
+          !payload || typeof payload !== 'object' || Array.isArray(payload)
+          || typeof payload.endpoint !== 'string' || payload.endpoint.length === 0
+          || !payload.keys || typeof payload.keys !== 'object'
+          || typeof payload.keys.p256dh !== 'string' || payload.keys.p256dh.length === 0
+          || typeof payload.keys.auth !== 'string' || payload.keys.auth.length === 0
+        ) {
+          return sendJson(response, 400, { error: 'Invalid push subscription.' });
+        }
+        try {
+          new URL(payload.endpoint);
+        } catch {
+          return sendJson(response, 400, { error: 'Invalid push subscription endpoint.' });
+        }
+        await database.addPushSubscription({
+          id: crypto.randomUUID(),
+          endpoint: payload.endpoint,
+          p256dhKey: payload.keys.p256dh,
+          authKey: payload.keys.auth,
+          createdAt: new Date().toISOString(),
+        });
+        return sendJson(response, 201, { subscribed: true });
+      } catch (error) {
+        if (['Request body is too large.', 'Request body must be valid JSON.'].includes(error.message)) {
+          return sendJson(response, 400, { error: error.message });
+        }
+        console.error('Push subscription could not be stored:', error);
+        return sendJson(response, 500, { error: 'Push subscription could not be stored.' });
+      }
+    }
+
+    if (request.method === 'DELETE' && pathname === '/api/push/subscribe') {
+      try {
+        const payload = await readJson(request);
+        if (!payload || typeof payload.endpoint !== 'string' || payload.endpoint.length === 0) {
+          return sendJson(response, 400, { error: 'Subscription endpoint is required.' });
+        }
+        await database.removePushSubscription(payload.endpoint);
+        return sendJson(response, 200, { unsubscribed: true });
+      } catch (error) {
+        if (['Request body is too large.', 'Request body must be valid JSON.'].includes(error.message)) {
+          return sendJson(response, 400, { error: error.message });
+        }
+        console.error('Push subscription could not be removed:', error);
+        return sendJson(response, 500, { error: 'Push subscription could not be removed.' });
       }
     }
 

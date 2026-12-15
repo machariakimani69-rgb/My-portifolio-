@@ -127,24 +127,6 @@
 	color: var(--primary);
 }
 
-/* ---- Feature images ---- */
-.feature-image {
-	display: block;
-	margin: 32px auto 0;
-	max-width: 520px;
-	border-radius: var(--radius);
-	border: 1px solid var(--line);
-	overflow: hidden;
-	box-shadow: 0 20px 40px var(--shadow);
-}
-
-.feature-image img {
-	display: block;
-	width: 100%;
-	height: auto;
-	border-radius: var(--radius);
-}
-
 /* ---- Athletics points ---- */
 .athletics-points {
 	display: flex;

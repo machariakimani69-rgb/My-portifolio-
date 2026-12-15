@@ -214,35 +214,6 @@
 	color: var(--muted);
 }
 
-/* ---- Education Gallery ---- */
-.education-gallery {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 18px;
-}
-
-.education-gallery figure {
-	min-width: 0;
-	margin: 0;
-	overflow: hidden;
-	border: 1px solid var(--line);
-	border-radius: var(--radius-sm);
-	background: var(--panel);
-}
-
-.education-gallery img {
-	display: block;
-	width: 100%;
-	aspect-ratio: 16 / 9;
-	object-fit: cover;
-}
-
-.education-gallery figcaption {
-	padding: 11px 14px;
-	color: var(--muted);
-	font-size: 0.86rem;
-}
-
 /* ---- Projects Grid (page-based) ---- */
 .projects-grid {
 	display: grid;
@@ -454,10 +425,6 @@ footer {
 	}
 
 	.focus-grid {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-
-	.education-gallery {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 

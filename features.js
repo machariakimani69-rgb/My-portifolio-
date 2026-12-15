@@ -689,6 +689,151 @@ function addContactActions() {
   });
 }
 
+async function setupPushNotifications() {
+  const contactArea = document.querySelector('.contact') || document.querySelector('.page-block');
+  if (!contactArea || contactArea.querySelector('.push-notification-setup')) return;
+
+  let adminAuthenticated = false;
+  try {
+    const session = await window.portfolioApiFetch('/api/admin/session', { cache: 'no-store' });
+    adminAuthenticated = session && session.authenticated === true;
+  } catch {
+    return;
+  }
+  if (!adminAuthenticated) return;
+
+  const setup = document.createElement('div');
+  setup.className = 'push-notification-setup';
+  setup.innerHTML = `
+    <h4>Push notifications</h4>
+    <p>Receive instant notifications on this device when a visitor submits the contact form.</p>
+    <button class="push-subscribe-button" type="button">Subscribe to push notifications</button>
+    <button class="push-unsubscribe-button" type="button" style="display:none">Unsubscribe</button>
+    <span class="push-status"></span>
+  `;
+  contactArea.append(setup);
+
+  const subscribeButton = setup.querySelector('.push-subscribe-button');
+  const unsubscribeButton = setup.querySelector('.push-unsubscribe-button');
+  const status = setup.querySelector('.push-status');
+
+  function setStatus(message, error = false) {
+    status.textContent = message;
+    status.className = error ? 'push-status error' : 'push-status success';
+  }
+
+  async function updateSubscriptionUI() {
+    try {
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await registration.pushManager.getSubscription();
+      if (subscription) {
+        subscribeButton.style.display = 'none';
+        unsubscribeButton.style.display = 'inline-block';
+        setStatus('Subscribed to push notifications.');
+      } else {
+        subscribeButton.style.display = 'inline-block';
+        unsubscribeButton.style.display = 'none';
+        setStatus('Not subscribed.');
+      }
+    } catch {
+      subscribeButton.style.display = 'inline-block';
+      unsubscribeButton.style.display = 'none';
+    }
+  }
+
+  subscribeButton.addEventListener('click', async () => {
+    try {
+      subscribeButton.disabled = true;
+      setStatus('Requesting permission…');
+
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') {
+        setStatus('Notification permission was not granted.', true);
+        subscribeButton.disabled = false;
+        return;
+      }
+
+      const response = await window.portfolioApiFetch('/api/push/vapid-public-key', { cache: 'no-store' });
+      const publicKey = response.publicKey;
+      if (!publicKey) {
+        setStatus('Push notifications are not configured on the server.', true);
+        subscribeButton.disabled = false;
+        return;
+      }
+
+      const registration = await navigator.serviceWorker.ready;
+      const applicationServerKey = urlBase64ToUint8Array(publicKey);
+      const subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey,
+      });
+
+      await window.portfolioApiFetch('/api/push/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          endpoint: subscription.endpoint,
+          keys: {
+            p256dh: arrayBufferToBase64(subscription.getKey('p256dh')),
+            auth: arrayBufferToBase64(subscription.getKey('auth')),
+          },
+        }),
+      });
+
+      await updateSubscriptionUI();
+      setStatus('Subscribed to push notifications.');
+    } catch (error) {
+      setStatus(error.message || 'Could not subscribe to push notifications.', true);
+    } finally {
+      subscribeButton.disabled = false;
+    }
+  });
+
+  unsubscribeButton.addEventListener('click', async () => {
+    try {
+      unsubscribeButton.disabled = true;
+      const registration = await navigator.serviceWorker.ready;
+      const subscription = await registration.pushManager.getSubscription();
+      if (subscription) {
+        await window.portfolioApiFetch('/api/push/subscribe', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ endpoint: subscription.endpoint }),
+        });
+        await subscription.unsubscribe();
+      }
+      await updateSubscriptionUI();
+      setStatus('Unsubscribed from push notifications.');
+    } catch (error) {
+      setStatus(error.message || 'Could not unsubscribe from push notifications.', true);
+    } finally {
+      unsubscribeButton.disabled = false;
+    }
+  });
+
+  await updateSubscriptionUI();
+}
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; i += 1) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
+function arrayBufferToBase64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  for (let i = 0; i < bytes.byteLength; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return window.btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
 function addPageUtilities() {
   const footer = document.querySelector('footer .footer-row');
   if (footer && !footer.querySelector('.page-utilities')) {
@@ -1785,6 +1930,17 @@ addVisitorAccountLink();
 addGlobalSearch();
 addProjectTools();
 addContactActions();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').then(() => {
+    setupPushNotifications();
+  }).catch(() => {
+    // Service worker registration failed; push notifications unavailable.
+  });
+} else {
+  setupPushNotifications();
+}
+
 addPageUtilities();
 let localToolsHydrated = false;
 const hydrateLocalTools = () => {
@@ -1810,6 +1966,7 @@ if (contentRoot) {
   const contentObserver = new MutationObserver(() => {
     addProjectTools();
     addContactActions();
+    setupPushNotifications();
   });
   contentObserver.observe(document.body, { childList: true, subtree: true });
 }

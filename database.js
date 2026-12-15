@@ -278,6 +278,15 @@ async function initializeDatabase() {
     )
   `);
   await run(`
+    CREATE TABLE IF NOT EXISTS push_subscriptions (
+      id TEXT PRIMARY KEY,
+      endpoint TEXT NOT NULL UNIQUE,
+      p256dh_key TEXT NOT NULL,
+      auth_key TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+  await run(`
     CREATE TABLE IF NOT EXISTS rate_limit_buckets (
       key_hash TEXT PRIMARY KEY,
       count INTEGER NOT NULL,
@@ -826,6 +835,29 @@ async function deleteContactMessage(id) {
   return run('DELETE FROM contact_messages WHERE id = ?', [id]);
 }
 
+async function addPushSubscription(subscription) {
+  await run(
+    `INSERT INTO push_subscriptions (id, endpoint, p256dh_key, auth_key, created_at)
+     VALUES (?, ?, ?, ?, ?)`,
+    [subscription.id, subscription.endpoint, subscription.p256dhKey, subscription.authKey, subscription.createdAt],
+  );
+}
+
+async function removePushSubscription(endpoint) {
+  return run('DELETE FROM push_subscriptions WHERE endpoint = ?', [endpoint]);
+}
+
+async function listPushSubscriptions() {
+  return all(
+    `SELECT id, endpoint, p256dh_key AS p256dhKey, auth_key AS authKey, created_at AS createdAt
+     FROM push_subscriptions ORDER BY created_at DESC`,
+  );
+}
+
+async function removeExpiredPushSubscription(endpoint) {
+  return run('DELETE FROM push_subscriptions WHERE endpoint = ?', [endpoint]);
+}
+
 async function addPortfolioUpload(upload) {
   await run(
     `INSERT INTO portfolio_uploads (id, original_name, content_type, file_size, uploaded_at, category, is_public, r2_key)
@@ -1295,6 +1327,10 @@ module.exports = {
   addContactMessage,
   listContactMessages,
   deleteContactMessage,
+  addPushSubscription,
+  removePushSubscription,
+  listPushSubscriptions,
+  removeExpiredPushSubscription,
   addPortfolioUpload,
   listPortfolioUploads,
   getPortfolioUpload,
