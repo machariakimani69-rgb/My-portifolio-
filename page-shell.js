@@ -74,7 +74,6 @@ const pageDefinitions = {
     blocks: [
       { heading: 'Education history', type: 'education' },
       { heading: 'Current degree', type: 'degree' },
-      { heading: 'Computer Science learning', type: 'study-gallery' },
     ],
   },
   projects: {
@@ -111,7 +110,6 @@ const pageDefinitions = {
     blocks: [
       { heading: 'Schools and results', type: 'education' },
       { heading: 'My degree path', type: 'degree' },
-      { heading: 'Learning and collaboration', type: 'study-gallery' },
     ],
   },
   'professional-focus': {
@@ -247,21 +245,6 @@ function renderBlock(block) {
     } else {
       section.append(renderStaticEducation());
     }
-  } else if (block.type === 'study-gallery') {
-    const gallery = createElement('div', 'education-gallery', '');
-    [
-      ['assets/education-study.svg', 'Illustration of a student practicing programming at a laptop', 'Individual coding study'],
-      ['assets/collaborative-learning.svg', 'Illustration of two students discussing code together', 'Collaborative learning'],
-    ].forEach(([src, alt, caption]) => {
-      const figure = createElement('figure', '', '');
-      const image = createElement('img', '', '');
-      image.src = src;
-      image.alt = alt;
-      image.loading = 'lazy';
-      figure.append(image, createElement('figcaption', '', caption));
-      gallery.append(figure);
-    });
-    section.append(gallery);
   } else if (block.type === 'projects') {
     const projects = createElement('div', 'projects-grid', '');
     projects.id = 'pageProjects';
@@ -284,13 +267,6 @@ function renderBlock(block) {
       grid.append(card);
     });
     section.append(grid);
-    const image = createElement('figure', 'feature-image', '');
-    const illustration = createElement('img', '', '');
-    illustration.src = 'assets/athletics-balance.svg';
-    illustration.alt = 'Illustration of an athlete running on a track beside a campus';
-    illustration.loading = 'lazy';
-    image.append(illustration, createElement('figcaption', '', 'Athletics as part of a balanced student life'));
-    section.append(image);
   } else if (block.type === 'athletic-focus') {
     section.append(createElement('div', 'page-copy', 'Athletics is a personal hobby, not a list of claimed competition results. I value consistency and focus and bring those habits to my studies and coding practice.'));
   } else if (block.type === 'coding') {
@@ -308,13 +284,6 @@ function renderBlock(block) {
       grid.append(card);
     });
     section.append(grid);
-    const image = createElement('figure', 'feature-image', '');
-    const illustration = createElement('img', '', '');
-    illustration.src = 'assets/coding-focus.svg';
-    illustration.alt = 'Illustration of a developer planning and writing software';
-    illustration.loading = 'lazy';
-    image.append(illustration, createElement('figcaption', '', 'Curiosity, practice, and problem-solving'));
-    section.append(image);
   } else if (block.type === 'contacts') {
     const contacts = createElement('div', 'contact-links', '');
     contacts.id = 'pageContacts';
