@@ -1370,6 +1370,83 @@ footer {
 	color: #0f172a;
 }
 
+/* ===== Section Navigation ===== */
+.section-nav {
+	border-top: 1px solid var(--line);
+	background: var(--panel);
+}
+.section-nav-inner {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 11px 16px;
+	margin: 0 auto;
+	max-width: 1100px;
+}
+.section-nav-btn {
+	min-height: 44px;
+	padding: 0 16px;
+	border: 1px solid var(--line);
+	border-radius: var(--radius-sm);
+	background: var(--bg-secondary);
+	color: var(--ink);
+	font-size: 0.86rem;
+	font-weight: 600;
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+}
+.section-nav-btn:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+.section-nav-btn:hover:not(:disabled),
+.section-nav-btn:focus-visible {
+	border-color: var(--primary);
+	color: var(--primary);
+	background: var(--primary-soft);
+	outline: 3px solid var(--primary);
+}
+.section-nav-select {
+	min-height: 44px;
+	padding: 0 14px;
+	border: 1px solid var(--line);
+	border-radius: var(--radius-sm);
+	background: var(--bg-secondary);
+	color: var(--ink);
+	font-size: 0.86rem;
+	font-weight: 600;
+	cursor: pointer;
+	flex: 1;
+	max-width: 280px;
+}
+.section-nav-select:focus {
+	border-color: var(--primary);
+	outline: 3px solid var(--primary);
+}
+
+:root[data-theme="light"] .section-nav {
+	border-top-color: rgba(15, 23, 42, 0.12);
+	background: rgba(255, 255, 255, 0.7);
+}
+
+@media (max-width: 480px) {
+	.section-nav-inner {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 8px;
+		padding: 10px 12px;
+	}
+	.section-nav-btn,
+	.section-nav-select {
+		width: 100%;
+		max-width: none;
+	}
+}
+
 /* ===== Skill Tags ===== */
 .skill-interest {
 	min-height: 44px;

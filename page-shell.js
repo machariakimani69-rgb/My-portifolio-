@@ -452,7 +452,15 @@ if (pageDefinition && pageRoot) {
   footerRow.append(copyright, createElement('span', '', 'Built with HTML, CSS & JavaScript'));
   footer.append(footerRow);
 
-  pageRoot.replaceWith(header, main, footer);
+  const sectionNavContainer = createElement('div', '', '');
+  sectionNavContainer.id = 'section-nav-container';
+
+  pageRoot.replaceWith(header, main, sectionNavContainer, footer);
+
+  const sectionNavScript = document.createElement('script');
+  sectionNavScript.src = 'section-nav.js';
+  document.body.append(sectionNavScript);
+
   if (window.lucide?.createIcons) window.lucide.createIcons();
 
   const toggleButton = document.querySelector('#themeToggle');
