@@ -25,7 +25,7 @@ process.env.PORTFOLIO_API_BASE_URL = 'https://test-backend.example.com';
 delete process.env.TURSO_AUTH_TOKEN;
 delete process.env.VERCEL;
 
-const { handleRequest, initializeApplication } = require('../server.js');
+const { handleRequest, initializeApplication, analyticsReferrer } = require('../server.js');
 const database = require('../database.js');
 let server;
 let baseUrl;
@@ -472,4 +472,72 @@ test('portfolio-api-config.js falls back to static file when env var is missing'
   } finally {
     process.env.PORTFOLIO_API_BASE_URL = originalValue;
   }
+});
+
+test('analytics referrer attribution classifies traffic sources correctly', () => {
+  const makeRequest = (referer, host = 'example.com') => ({
+    headers: { referer, host },
+  });
+
+  // No external referrer -> Direct
+  assert.deepEqual(analyticsReferrer(makeRequest(undefined)), {
+    sourceCategory: 'Direct',
+    sourceHost: null,
+  });
+  assert.deepEqual(analyticsReferrer(makeRequest('')), {
+    sourceCategory: 'Direct',
+    sourceHost: null,
+  });
+
+  // Same-domain referrer -> Direct
+  assert.deepEqual(analyticsReferrer(makeRequest('https://example.com/page')), {
+    sourceCategory: 'Direct',
+    sourceHost: null,
+  });
+
+  // Search engines -> Search
+  assert.deepEqual(analyticsReferrer(makeRequest('https://www.google.com/search?q=x')), {
+    sourceCategory: 'Search',
+    sourceHost: 'google.com',
+  });
+  assert.deepEqual(analyticsReferrer(makeRequest('https://bing.com/')), {
+    sourceCategory: 'Search',
+    sourceHost: 'bing.com',
+  });
+
+  // Specific social platforms (unchanged classifications)
+  assert.deepEqual(analyticsReferrer(makeRequest('https://www.facebook.com/x')), {
+    sourceCategory: 'Facebook',
+    sourceHost: 'facebook.com',
+  });
+  assert.deepEqual(analyticsReferrer(makeRequest('https://instagram.com/x')), {
+    sourceCategory: 'Instagram',
+    sourceHost: 'instagram.com',
+  });
+  assert.deepEqual(analyticsReferrer(makeRequest('https://www.linkedin.com/in/x')), {
+    sourceCategory: 'LinkedIn',
+    sourceHost: 'linkedin.com',
+  });
+  assert.deepEqual(analyticsReferrer(makeRequest('https://wa.me/123')), {
+    sourceCategory: 'WhatsApp',
+    sourceHost: 'wa.me',
+  });
+
+  // Other social platforms -> Social
+  assert.deepEqual(analyticsReferrer(makeRequest('https://x.com/x')), {
+    sourceCategory: 'Social',
+    sourceHost: 'x.com',
+  });
+
+  // Unrecognized external referrer -> Referral with hostname preserved
+  assert.deepEqual(analyticsReferrer(makeRequest('https://unknown-blog.example.com/post')), {
+    sourceCategory: 'Referral',
+    sourceHost: 'unknown-blog.example.com',
+  });
+
+  // Malformed external referrer (header present but unparseable) -> Referral, null host
+  assert.deepEqual(analyticsReferrer(makeRequest('not-a-valid-url')), {
+    sourceCategory: 'Referral',
+    sourceHost: null,
+  });
 });

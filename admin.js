@@ -435,6 +435,30 @@ function renderAnalytics(data) {
       datasets: [{ label: 'Visits', data: sourceRows.map((row) => row.count), backgroundColor: '#83baff', borderRadius: 4 }],
     },
   }, sourceRows.length > 0, true);
+  const campaignRows = data.campaigns.slice(0, 10);
+  renderAnalyticsChart('campaignChart', {
+    type: 'bar',
+    data: {
+      labels: campaignRows.map((row) => row.key),
+      datasets: [{ label: 'Campaign sessions', data: campaignRows.map((row) => row.count), backgroundColor: '#c4a4ff', borderRadius: 4 }],
+    },
+  }, campaignRows.length > 0, true);
+  const utmSourceRows = data.utmSources.slice(0, 10);
+  renderAnalyticsChart('utmSourceChart', {
+    type: 'bar',
+    data: {
+      labels: utmSourceRows.map((row) => row.key),
+      datasets: [{ label: 'UTM source sessions', data: utmSourceRows.map((row) => row.count), backgroundColor: '#2876d5', borderRadius: 4 }],
+    },
+  }, utmSourceRows.length > 0, true);
+  const utmMediumRows = data.utmMediums.slice(0, 10);
+  renderAnalyticsChart('utmMediumChart', {
+    type: 'bar',
+    data: {
+      labels: utmMediumRows.map((row) => row.key),
+      datasets: [{ label: 'UTM medium sessions', data: utmMediumRows.map((row) => row.count), backgroundColor: '#55d6be', borderRadius: 4 }],
+    },
+  }, utmMediumRows.length > 0, true);
   const landingLabels = [...new Set([
     ...data.landingPages.map((row) => row.key),
     ...data.exitPages.map((row) => row.key),

@@ -247,6 +247,9 @@ async function initializeDatabase() {
       operating_system TEXT NOT NULL,
       source_category TEXT NOT NULL,
       source_host TEXT,
+      utm_source TEXT,
+      utm_medium TEXT,
+      utm_campaign TEXT,
       duration_seconds INTEGER NOT NULL DEFAULT 0
     )
   `);
@@ -335,6 +338,21 @@ async function initializeDatabase() {
   }
   try {
     await run('ALTER TABLE portfolio_uploads ADD COLUMN r2_key TEXT');
+  } catch {
+    // Column may already exist, which is fine
+  }
+  try {
+    await run('ALTER TABLE analytics_sessions ADD COLUMN utm_source TEXT');
+  } catch {
+    // Column may already exist, which is fine
+  }
+  try {
+    await run('ALTER TABLE analytics_sessions ADD COLUMN utm_medium TEXT');
+  } catch {
+    // Column may already exist, which is fine
+  }
+  try {
+    await run('ALTER TABLE analytics_sessions ADD COLUMN utm_campaign TEXT');
   } catch {
     // Column may already exist, which is fine
   }
@@ -922,8 +940,9 @@ async function recordAnalyticsEvent(event) {
     await run(
       `INSERT INTO analytics_sessions (
         id, visitor_hash, started_at, last_seen_at, landing_page, exit_page,
-        authenticated, device_category, browser, operating_system, source_category, source_host
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        authenticated, device_category, browser, operating_system, source_category, source_host,
+        utm_source, utm_medium, utm_campaign
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         event.sessionId,
         event.visitorHash,
@@ -937,6 +956,9 @@ async function recordAnalyticsEvent(event) {
         event.operatingSystem,
         event.sourceCategory,
         event.sourceHost,
+        event.utmSource || null,
+        event.utmMedium || null,
+        event.utmCampaign || null,
       ],
     );
     await run(
@@ -1057,6 +1079,9 @@ async function getAnalyticsSnapshot(period, now = new Date().toISOString()) {
     pages,
     devices,
     sources,
+    campaigns,
+    utmSources,
+    utmMediums,
     landingPages,
     exitPages,
     popularProjects,
@@ -1117,6 +1142,24 @@ async function getAnalyticsSnapshot(period, now = new Date().toISOString()) {
       `SELECT source_category AS category, COALESCE(source_host, 'Direct') AS key, COUNT(*) AS count
        FROM analytics_sessions WHERE started_at >= ? AND started_at < ?
        GROUP BY source_category, source_host ORDER BY count DESC LIMIT 20`,
+      periodParams,
+    ),
+    all(
+      `SELECT COALESCE(utm_campaign, '(direct)') AS key, COUNT(*) AS count FROM analytics_sessions
+       WHERE started_at >= ? AND started_at < ? AND utm_campaign IS NOT NULL
+       GROUP BY utm_campaign ORDER BY count DESC LIMIT 10`,
+      periodParams,
+    ),
+    all(
+      `SELECT COALESCE(utm_source, '(direct)') AS key, COUNT(*) AS count FROM analytics_sessions
+       WHERE started_at >= ? AND started_at < ? AND utm_source IS NOT NULL
+       GROUP BY utm_source ORDER BY count DESC LIMIT 10`,
+      periodParams,
+    ),
+    all(
+      `SELECT COALESCE(utm_medium, '(direct)') AS key, COUNT(*) AS count FROM analytics_sessions
+       WHERE started_at >= ? AND started_at < ? AND utm_medium IS NOT NULL
+       GROUP BY utm_medium ORDER BY count DESC LIMIT 10`,
       periodParams,
     ),
     all(
@@ -1262,6 +1305,9 @@ async function getAnalyticsSnapshot(period, now = new Date().toISOString()) {
     pages: pages.map((row) => ({ ...row, label: pagesByLabel[row.key] || row.key })),
     devices,
     sources,
+    campaigns,
+    utmSources,
+    utmMediums,
     landingPages,
     exitPages,
     popularProjects,

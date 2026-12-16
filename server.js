@@ -1108,8 +1108,12 @@ function analyticsDevice(userAgent = '') {
 }
 
 function analyticsReferrer(request) {
+  const referer = request.headers.referer;
+  if (!referer) {
+    return { sourceCategory: 'Direct', sourceHost: null };
+  }
   try {
-    const referrer = new URL(request.headers.referer);
+    const referrer = new URL(referer);
     if (referrer.host.toLowerCase() === (request.headers.host || '').toLowerCase()) {
       return { sourceCategory: 'Direct', sourceHost: null };
     }
@@ -1117,12 +1121,37 @@ function analyticsReferrer(request) {
     if (/(^|\.)((google|bing|yahoo|duckduckgo|baidu)\.)/.test(sourceHost)) {
       return { sourceCategory: 'Search', sourceHost };
     }
-    if (/(^|\.)((facebook|instagram|linkedin|x|twitter|tiktok|reddit|github)\.)/.test(sourceHost)) {
+    if (/(^|\.)facebook\.com/.test(sourceHost)) {
+      return { sourceCategory: 'Facebook', sourceHost };
+    }
+    if (/(^|\.)instagram\.com/.test(sourceHost)) {
+      return { sourceCategory: 'Instagram', sourceHost };
+    }
+    if (/(^|\.)linkedin\.com/.test(sourceHost)) {
+      return { sourceCategory: 'LinkedIn', sourceHost };
+    }
+    if (/whatsapp\.com|wa\.me/.test(sourceHost)) {
+      return { sourceCategory: 'WhatsApp', sourceHost };
+    }
+    if (/(^|\.)((x|twitter|tiktok|reddit|github)\.)/.test(sourceHost)) {
       return { sourceCategory: 'Social', sourceHost };
     }
     return { sourceCategory: 'Referral', sourceHost };
   } catch {
-    return { sourceCategory: 'Direct', sourceHost: null };
+    return { sourceCategory: 'Referral', sourceHost: null };
+  }
+}
+
+function parseUtmParams(urlString) {
+  try {
+    const url = new URL(urlString);
+    return {
+      utmSource: url.searchParams.get('utm_source') || null,
+      utmMedium: url.searchParams.get('utm_medium') || null,
+      utmCampaign: url.searchParams.get('utm_campaign') || null,
+    };
+  } catch {
+    return { utmSource: null, utmMedium: null, utmCampaign: null };
   }
 }
 
@@ -1989,6 +2018,9 @@ async function handleRequest(request, response) {
           authenticated: Boolean(visitor),
           ...device,
           ...source,
+          utmSource: payload.utmSource || null,
+          utmMedium: payload.utmMedium || null,
+          utmCampaign: payload.utmCampaign || null,
         };
         if (payload.eventType === 'session_heartbeat') {
           await database.touchAnalyticsSession(event);
@@ -3002,4 +3034,4 @@ async function startServer() {
 
 if (require.main === module) startServer();
 
-module.exports = { handleRequest, initializeApplication };
+module.exports = { handleRequest, initializeApplication, analyticsReferrer };

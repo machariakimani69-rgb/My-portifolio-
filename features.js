@@ -101,20 +101,54 @@ function analyticsSessionId() {
   }
 }
 
+let cachedUtmParams = null;
+const utmStorageKey = 'portfolio-analytics-utm';
+
+function parseUtmParams() {
+  if (cachedUtmParams) return cachedUtmParams;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const utmSource = params.get('utm_source');
+    const utmMedium = params.get('utm_medium');
+    const utmCampaign = params.get('utm_campaign');
+    if (utmSource || utmMedium || utmCampaign) {
+      cachedUtmParams = { utmSource, utmMedium, utmCampaign };
+      try {
+        sessionStorage.setItem(utmStorageKey, JSON.stringify(cachedUtmParams));
+      } catch {}
+    } else {
+      try {
+        const saved = sessionStorage.getItem(utmStorageKey);
+        if (saved) cachedUtmParams = JSON.parse(saved);
+      } catch {}
+    }
+    return cachedUtmParams;
+  } catch {
+    return null;
+  }
+}
+
 function sendAnalytics(eventType, label = '') {
   if (!hasAnalyticsConsent() || !analyticsReady) return;
   const sessionId = analyticsSessionId();
   if (!sessionId) return;
+  const utmParams = parseUtmParams();
+  const body = {
+    eventType,
+    sessionId,
+    pagePath: currentPageKey(),
+    ...(label ? { label } : {}),
+  };
+  if (utmParams) {
+    body.utmSource = utmParams.utmSource;
+    body.utmMedium = utmParams.utmMedium;
+    body.utmCampaign = utmParams.utmCampaign;
+  }
   window.portfolioApiFetch('/api/analytics/event', {
     method: 'POST',
     keepalive: true,
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      eventType,
-      sessionId,
-      pagePath: currentPageKey(),
-      ...(label ? { label } : {}),
-    }),
+    body: JSON.stringify(body),
   }).then((response) => {
     if (!response.ok) console.warn('Anonymous analytics event was not accepted.');
   }).catch((error) => console.warn('Could not record anonymous analytics.', error));
