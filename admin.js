@@ -1015,6 +1015,21 @@ logoutButton.addEventListener('click', async () => {
   }
 });
 
+document.querySelector('#lockButton').addEventListener('click', async () => {
+  if (!window.confirm('Lock dashboard? You will need to sign in again to resume.')) return;
+  const button = event.currentTarget;
+  button.disabled = true;
+  try {
+    await apiRequest('/api/admin/logout', { method: 'POST', body: '{}' });
+    setSignedIn(false);
+    setMessage(loginMessage, 'Dashboard locked. Sign in again to continue.', true);
+  } catch (error) {
+    setMessage(editorMessage, error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
 tabButtons.forEach((button) => {
   button.addEventListener('click', () => setActiveTab(button.dataset.tab));
 });
