@@ -1964,6 +1964,7 @@ addVisitorAccountLink();
 addGlobalSearch();
 addProjectTools();
 addContactActions();
+addAnalyticsConsent();
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').then(() => {
